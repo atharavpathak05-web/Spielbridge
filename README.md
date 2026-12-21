@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Spielbridge
 
-## Getting Started
+Website and backend for Spielbridge: helping Indian footballers (18+) study in Germany and join an amateur club in Berlin.
 
-First, run the development server:
+## What's inside
+
+| Part | What it does |
+| --- | --- |
+| Player accounts | Sign up (18+ and privacy consent required), email confirmation, log in |
+| Player dashboard | Football, education and plan profile; document uploads (private); buy the €99 Pathway Plan; download or delete all data (GDPR) |
+| Payments | Stripe Checkout + webhook marks orders paid and moves the player to the `paid` stage |
+| Emails | Welcome, payment receipt, enquiry reply, and alerts to founders (Resend) |
+| Admin (founders) | Player list filtered by stage, player detail with documents, payments, notes and stage changes, open enquiries, revenue |
+| Catalogue | Berlin clubs and study programmes, stored in the database, imported from CSV |
+| Public pages | Home, programmes, clubs, contact form, privacy, Impressum (legal texts are placeholders) |
+
+Tech: Next.js 16 (App Router) · Supabase (Postgres, Auth, Storage; EU Frankfurt) · Stripe · Resend · Vercel.
+
+## Pipeline stages
+
+`enquiry → paid → plan_sent → applying → enrolled → club_matched` (or `closed`). Payment moves a player to `paid` automatically; founders change the rest in the admin.
+
+## Setup (about 30 minutes)
+
+1. **Supabase**: create a project in region *EU Central (Frankfurt)*. In *SQL Editor*, run `supabase/migrations/0001_init.sql`.
+   In *Authentication → URL Configuration*, set Site URL to your domain and add `https://<domain>/auth/confirm` as a redirect URL.
+2. **Stripe**: get the secret key. Add a webhook endpoint `https://<domain>/api/stripe/webhook` for
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, and copy its signing secret.
+3. **Resend**: verify your domain and create an API key.
+4. Copy `.env.example` to `.env.local` and fill in the values. On Vercel, add the same values under *Settings → Environment Variables*.
+5. **Make yourself admin**: sign up on the site, then in Supabase SQL Editor run
+   `update public.profiles set role = 'admin' where email = 'you@example.com';`
+6. **Import catalogue**: fill `data/clubs.template.csv` / `data/programmes.template.csv` and run
+   `node --env-file=.env.local scripts/import-catalogue.mjs clubs data/clubs.csv`.
+
+## Local development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build check
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without `RESEND_API_KEY`, emails are printed to the console instead of being sent.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Before launch (not code)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Register the business, then fill in `/impressum` and a proper `/privacy` policy.
+- Get legal advice on immigration-advice rules before selling the Pathway Plan.
